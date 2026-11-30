@@ -167,3 +167,66 @@ def test_multipage_cross_page_voucher_and_idempotent_rerun(tmp_path: Path):
     assert summary2.skipped_vouchers == 2
     assert len(tables[SHEET_MASTER]) == 2
     assert len(tables[SHEET_ITEMS]) == 3
+
+
+def test_unreadable_file_moves_to_failed_even_after_successful_file(tmp_path: Path):
+    """同一批前面有檔案成功時，後面整份讀不出來的檔案仍應進「處理失敗」。"""
+    pdf_path = tmp_path / "one_page.pdf"
+    doc = fitz.open()
+    doc.new_page()
+    doc.save(str(pdf_path))
+    doc.close()
+
+    class GoodThenUnreadableOCR(OCRProvider):
+        def __init__(self) -> None:
+            self.results = [
+                FakeOCRProvider().extract_page(b"", "image/png", 1),
+                PageExtractionResult(vouchers=[]),
+            ]
+
+        def extract_page(self, image_bytes: bytes, mime_type: str, page_number: int) -> PageExtractionResult:
+            return self.results.pop(0)
+
+    tables = {
+        SHEET_MASTER: [list(MASTER_HEADERS)],
+        SHEET_ITEMS: [list(ITEM_HEADERS)],
+        SHEET_LOGS: [list(LOG_HEADERS)],
+    }
+    sheets = SheetsClient(FakeSheetsService(tables), "sheet-123")
+    files = [
+        DriveFileMeta(
+            file_id=file_id,
+            name=f"{file_id}.pdf",
+            mime_type="application/pdf",
+            md5_checksum=f"md5-{file_id}",
+            web_view_link=f"https://drive.google.com/file/d/{file_id}/view",
+        )
+        for file_id in ("good", "bad")
+    ]
+    drive = FakeDriveClient(files, {"good": pdf_path, "bad": pdf_path})
+    settings = Settings(
+        google_cloud_project="test-proj",
+        google_cloud_location="asia-east1",
+        vertex_model="gemini-2.5-flash",
+        drive_folder_pending="folder-pending",
+        drive_folder_done="folder-done",
+        drive_folder_review="folder-review",
+        drive_folder_failed="folder-failed",
+        spreadsheet_id="sheet-123",
+        auth_mode="oauth",
+        credentials_path=tmp_path / "c.json",
+        token_path=tmp_path / "t.json",
+        timezone="Asia/Taipei",
+        lock_file_path=tmp_path / "run.lock",
+        temp_dir=tmp_path / "work",
+        max_retries=1,
+    )
+
+    summary = run_drive_pipeline(settings, drive, sheets, GoodThenUnreadableOCR())
+
+    assert summary.succeeded_vouchers == 1
+    assert summary.failed_vouchers == 1
+    assert drive.moved == [
+        ("good", "folder-pending", "folder-done"),
+        ("bad", "folder-pending", "folder-failed"),
+    ]

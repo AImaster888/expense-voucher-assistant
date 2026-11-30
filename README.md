@@ -2,7 +2,7 @@
 
 Windows 本機 Python + Google Cloud Vertex AI（或 OpenAI API）+ Google Drive / Google Sheets 自動化管線。
 
-> 版本：v0.2.5（2026-11-14）
+> 版本：v0.2.6（2026-11-30）
 
 > 📖 完整日常操作手冊、Windows 排程教學與 Vertex AI API 計費說明，請見 [USER_GUIDE.md](USER_GUIDE.md)。
 
@@ -76,6 +76,7 @@ python -m pytest -v
 
 | 版本 | 日期 | 內容 |
 | :--- | :--- | :--- |
+| v0.2.6 | 2026-11-30 | 修正搬檔分類：同一批前面有檔案成功時，後面整份讀不出來的檔案原本會進 `待人工確認`，改為正確進 `處理失敗`；新增 1 個測試 |
 | v0.2.5 | 2026-11-14 | README 開頭加上下集影片教學連結 |
 | v0.2.4 | 2026-11-14 | 新增公開版技能檔 `skills/expense-voucher-assistant/SKILL.md`（v1.0）：第一次安裝、假發票試跑、正式處理 Drive、預覽本機發票、上傳 GitHub 前檢查個資與金鑰；技能檔不含任何個人設定 |
 | v0.2.3 | 2026-11-14 | 發票號碼正規化也去掉減號：紙本電子發票證明聯印 `AB-12345678`、收銀機發票印 `AB 12345678`，寫入與去重一律存 10 碼 `AB12345678`（與財政部平台、兌獎 App 一致）；新增三張虛構範例 `samples/demo_receipt_faded.png`（模擬熱感應紙褪色的收銀機發票）、`samples/demo_einvoice.png`（電子發票證明聯）、`samples/demo_invoice_handwritten.png`（三聯式手開發票，可驗證未稅＋稅額＝總計與國字大寫）；新增 2 個測試 |

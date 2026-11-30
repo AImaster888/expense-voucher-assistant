@@ -135,6 +135,8 @@ def _process_drive_file(
     any_needs_review = False
     prev_code: str | None = None
     prev_item_count = 0
+    # summary 是整批累計，搬檔分類只能看本檔新增的成功筆數
+    succeeded_before = summary.succeeded_vouchers
 
     for page in pages:
         page_res = ocr.extract_page(page.image_bytes, page.mime_type, page.page_number)
@@ -254,7 +256,7 @@ def _process_drive_file(
                     f"{file_meta.name} {seq_label}（{code}）：{master.notes}"
                 )
 
-    if any_failed and summary.succeeded_vouchers == 0:
+    if any_failed and summary.succeeded_vouchers == succeeded_before:
         return settings.drive_folder_failed
     if any_failed or any_needs_review:
         return settings.drive_folder_review
